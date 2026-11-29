@@ -210,6 +210,7 @@ export default function App() {
         currentScreen={screen}
         onNavigate={navigate}
         audioSettings={audioSettings}
+        onUpdateAudio={setAudioSettings}
         onToggleMute={handleToggleMute}
       />
 

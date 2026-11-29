@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, Calculator, CheckCircle2, Compass, Lightbulb, Play } from 'lucide-react';
+import { ArrowRight, BookOpen, Calculator, CheckCircle2, Compass, Lightbulb, Play } from 'lucide-react';
 import { NPC_IMAGES, ScreenView } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 
@@ -8,35 +8,55 @@ interface MaterialScreenProps {
 }
 
 export const MaterialScreen: React.FC<MaterialScreenProps> = ({ onNavigate }) => {
+  const [simMode, setSimMode] = useState<'find_c' | 'find_b'>('find_c');
   const [sideA, setSideA] = useState<number>(3);
   const [sideB, setSideB] = useState<number>(4);
+  const [targetC, setTargetC] = useState<number>(13);
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(3);
   const [showSquares, setShowSquares] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'konsep' | 'rumus' | 'contoh' | 'penerapan'>('konsep');
 
-  const cSquared = sideA * sideA + sideB * sideB;
-  const sideC = Math.sqrt(cSquared);
-  const sideCFormatted = Number.isInteger(sideC) ? sideC.toString() : sideC.toFixed(2);
+  // Hitungan dinamis tergantung mode belajar (cari c vs cari b)
+  const effectiveC = simMode === 'find_c' ? Math.sqrt(sideA * sideA + sideB * sideB) : Math.max(sideA + 1, targetC);
+  const effectiveB =
+    simMode === 'find_c'
+      ? sideB
+      : Math.sqrt(Math.max(1, effectiveC * effectiveC - sideA * sideA));
+
+  const cSquared = Math.round(effectiveC * effectiveC);
+  const aSquared = sideA * sideA;
+  const bSquared = Math.round(effectiveB * effectiveB);
+
+  const fmt = (n: number) => (Number.isInteger(n) ? n.toString() : n.toFixed(2));
 
   // Skala SVG untuk simulator segitiga interaktif
   const scale = 10;
-  const maxDraw = 150;
-  const factor = Math.min(scale, maxDraw / Math.max(sideA, sideB, 1));
-  const pxA = Math.max(36, Math.round(sideA * factor));
-  const pxB = Math.max(36, Math.round(sideB * factor));
+  const maxDraw = 148;
+  const factor = Math.min(scale, maxDraw / Math.max(sideA, effectiveB, 1));
+  const pxA = Math.max(40, Math.round(sideA * factor));
+  const pxB = Math.max(40, Math.round(effectiveB * factor));
 
-  const x0 = 130;
+  const x0 = 132;
   const y0 = 205;
   const x1 = x0 + pxA;
   const y1 = y0;
   const x2 = x0;
   const y2 = y0 - pxB;
 
-  const presets = [
-    { a: 3, b: 4, label: 'Tripel 3 - 4 - 5' },
-    { a: 5, b: 12, label: 'Tripel 5 - 12 - 13' },
-    { a: 6, b: 8, label: 'Tripel 6 - 8 - 10' },
-    { a: 8, b: 15, label: 'Tripel 8 - 15 - 17' },
-  ];
+  const presets =
+    simMode === 'find_c'
+      ? [
+          { a: 3, b: 4, c: 5, label: 'Tripel 3 - 4 - 5' },
+          { a: 5, b: 12, c: 13, label: 'Tripel 5 - 12 - 13' },
+          { a: 6, b: 8, c: 10, label: 'Tripel 6 - 8 - 10' },
+          { a: 8, b: 15, c: 17, label: 'Tripel 8 - 15 - 17' },
+        ]
+      : [
+          { a: 5, b: 12, c: 13, label: 'c=13, a=5 → b=12' },
+          { a: 6, b: 8, c: 10, label: 'c=10, a=6 → b=8' },
+          { a: 9, b: 12, c: 15, label: 'c=15, a=9 → b=12' },
+          { a: 7, b: 24, c: 25, label: 'c=25, a=7 → b=24' },
+        ];
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 space-y-6">
@@ -44,7 +64,7 @@ export const MaterialScreen: React.FC<MaterialScreenProps> = ({ onNavigate }) =>
         <div>
           <p className="text-xs font-bold text-emerald-700">Akademi Professor Pythagoras · SMP Kelas VIII</p>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Materi Lengkap Teorema Pythagoras
+            Materi Lengkap & Lab Interaktif Teorema Pythagoras
           </h1>
         </div>
         <button
@@ -60,131 +80,185 @@ export const MaterialScreen: React.FC<MaterialScreenProps> = ({ onNavigate }) =>
         </button>
       </div>
 
-      {/* Interactive Triangle Simulator (Two-Zone Educational Sandbox) */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+      {/* Interactive Triangle & Step-by-Step Reasoning Lab */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-lg font-extrabold text-slate-900">
-              Simulator Segitiga Siku-Siku Interaktif
+              Lab Segitiga Siku-Siku & Penjelasan Bertahap
             </h2>
             <p className="text-xs text-slate-600">
-              Ubah panjang sisi alas (a) dan sisi tegak (b) untuk melihat perubahan sisi miring (c) secara langsung.
+              Pilih tujuan perhitungan, ubah panjang sisi, dan ikuti langkah 1 sampai 3 untuk memahami alasan setiap rumus.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playSfx('click');
-              setShowSquares((s) => !s);
-            }}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-              showSquares
-                ? 'border-purple-300 bg-purple-50 text-purple-800'
-                : 'border-slate-200 bg-slate-50 text-slate-700'
-            }`}
-          >
-            {showSquares ? 'Sembunyikan Persegi Luas' : 'Tampilkan Persegi Luas'}
-          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSfx('click');
+                  setSimMode('find_c');
+                }}
+                className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                  simMode === 'find_c' ? 'bg-white text-purple-800 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                Cari Sisi Miring (c)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSfx('click');
+                  setSimMode('find_b');
+                }}
+                className={`px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer ${
+                  simMode === 'find_b' ? 'bg-white text-sky-800 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                Cari Sisi Tegak (b)
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playSfx('click');
+                setShowSquares((s) => !s);
+              }}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                showSquares
+                  ? 'border-purple-300 bg-purple-50 text-purple-800'
+                  : 'border-slate-200 bg-slate-50 text-slate-700'
+              }`}
+            >
+              {showSquares ? 'Sembunyikan Persegi Luas' : 'Tampilkan Persegi Luas'}
+            </button>
+          </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Zone: Live Interactive SVG Stage */}
-          <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <svg
               viewBox="0 0 380 280"
-              className="w-full max-w-[440px] mx-auto h-auto"
+              className="w-full max-w-[430px] mx-auto h-auto"
               role="img"
               aria-label="Simulator interaktif Teorema Pythagoras"
             >
-              {/* Persegi a^2 di bawah alas */}
               {showSquares && (
-                <g opacity="0.88">
+                <g opacity="0.9">
                   <rect
                     x={x0}
                     y={y0}
                     width={pxA}
-                    height={Math.min(68, pxA)}
+                    height={Math.min(66, pxA)}
                     fill="#D1FAE5"
                     stroke="#10B981"
                     strokeWidth="1.5"
                   />
                   <text
                     x={x0 + pxA / 2}
-                    y={y0 + Math.min(68, pxA) / 2 + 4}
+                    y={y0 + Math.min(66, pxA) / 2 + 4}
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight="700"
                     fill="#065F46"
                   >
-                    a² = {sideA * sideA}
+                    a² = {aSquared}
                   </text>
 
-                  {/* Persegi b^2 di kiri sisi tegak */}
                   <rect
-                    x={x0 - Math.min(68, pxB)}
+                    x={x0 - Math.min(66, pxB)}
                     y={y2}
-                    width={Math.min(68, pxB)}
+                    width={Math.min(66, pxB)}
                     height={pxB}
                     fill="#E0F2FE"
                     stroke="#0EA5E9"
                     strokeWidth="1.5"
                   />
                   <text
-                    x={x0 - Math.min(68, pxB) / 2}
+                    x={x0 - Math.min(66, pxB) / 2}
                     y={y2 + pxB / 2 + 4}
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight="700"
                     fill="#075985"
                   >
-                    b² = {sideB * sideB}
+                    b² = {bSquared}
                   </text>
                 </g>
               )}
 
-              {/* Segitiga Siku-siku */}
               <polygon
                 points={`${x0},${y0} ${x1},${y1} ${x2},${y2}`}
                 fill="#F3E8FF"
-                fillOpacity="0.8"
+                fillOpacity="0.82"
               />
-              {/* Tanda Siku-siku */}
               <polyline
-                points={`${x0},${y0 - 14} ${x0 + 14},${y0 - 14} ${x0 + 14},${y0}`}
+                points={`${x0},${y0 - 15} ${x0 + 15},${y0 - 15} ${x0 + 15},${y0}`}
                 fill="none"
                 stroke="#0F172A"
-                strokeWidth="2"
+                strokeWidth="2.2"
               />
+              <text x={x0 + 21} y={y0 - 5} fontSize="10" fontWeight="700" fill="#475569">
+                90°
+              </text>
 
               {/* Sisi a */}
               <line x1={x0} y1={y0} x2={x1} y2={y1} stroke="#059669" strokeWidth="4.5" strokeLinecap="round" />
               {/* Sisi b */}
-              <line x1={x0} y1={y0} x2={x2} y2={y2} stroke="#0284C7" strokeWidth="4.5" strokeLinecap="round" />
+              <line
+                x1={x0}
+                y1={y0}
+                x2={x2}
+                y2={y2}
+                stroke={simMode === 'find_b' ? '#F59E0B' : '#0284C7'}
+                strokeWidth={simMode === 'find_b' ? '5.5' : '4.5'}
+                strokeDasharray={simMode === 'find_b' && activeStep < 3 ? '6 4' : undefined}
+                strokeLinecap="round"
+              />
               {/* Sisi c (Hipotenusa) */}
-              <line x1={x2} y1={y2} x2={x1} y2={y1} stroke="#7C3AED" strokeWidth="5" strokeLinecap="round" />
+              <line
+                x1={x2}
+                y1={y2}
+                x2={x1}
+                y2={y1}
+                stroke={simMode === 'find_c' ? '#F59E0B' : '#7C3AED'}
+                strokeWidth={simMode === 'find_c' ? '5.5' : '5'}
+                strokeDasharray={simMode === 'find_c' && activeStep < 3 ? '6 4' : undefined}
+                strokeLinecap="round"
+              />
 
-              {/* Label nilai */}
-              <text x={(x0 + x1) / 2} y={y0 - 6} textAnchor="middle" fontSize="12" fontWeight="800" fill="#065F46">
+              <text x={(x0 + x1) / 2} y={y0 - 8} textAnchor="middle" fontSize="12" fontWeight="800" fill="#065F46">
                 a = {sideA}
               </text>
-              <text x={x0 + 22} y={(y0 + y2) / 2} fontSize="12" fontWeight="800" fill="#0369A1">
-                b = {sideB}
+              <text x={x0 + 20} y={(y0 + y2) / 2} fontSize="12" fontWeight="800" fill={simMode === 'find_b' ? '#B45309' : '#0369A1'}>
+                b = {simMode === 'find_b' && activeStep < 3 ? '?' : fmt(effectiveB)}
               </text>
               <text
                 x={(x1 + x2) / 2 + 16}
                 y={(y1 + y2) / 2 - 8}
                 fontSize="13"
                 fontWeight="800"
-                fill="#5B21B6"
+                fill={simMode === 'find_c' ? '#B45309' : '#5B21B6'}
               >
-                c = {sideCFormatted}
+                c = {simMode === 'find_c' && activeStep < 3 ? '?' : fmt(effectiveC)}
               </text>
             </svg>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-semibold text-slate-600">
+              <span className="text-emerald-700">a = Alas</span>
+              <span>·</span>
+              <span className="text-sky-700">b = Tegak</span>
+              <span>·</span>
+              <span className="text-purple-700">c = Hipotenusa (di depan 90°)</span>
+            </div>
           </div>
 
-          {/* Right Zone: Controls & Live Formula */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="space-y-3">
+          {/* Right Zone: Sliders + Step-by-Step Interactive Explanation */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
               <div>
                 <div className="flex items-center justify-between text-sm font-bold text-slate-800 mb-1">
                   <label htmlFor="slider-a">Sisi Alas (a)</label>
@@ -194,34 +268,52 @@ export const MaterialScreen: React.FC<MaterialScreenProps> = ({ onNavigate }) =>
                   id="slider-a"
                   type="range"
                   min={2}
-                  max={16}
+                  max={14}
                   value={sideA}
-                  onChange={(e) => setSideA(Number(e.target.value))}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setSideA(val);
+                    if (targetC <= val) setTargetC(val + 2);
+                  }}
                   className="w-full accent-emerald-600 cursor-pointer"
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between text-sm font-bold text-slate-800 mb-1">
-                  <label htmlFor="slider-b">Sisi Tegak (b)</label>
-                  <span className="font-math text-sky-700 tabular-nums">{sideB} satuan</span>
+              {simMode === 'find_c' ? (
+                <div>
+                  <div className="flex items-center justify-between text-sm font-bold text-slate-800 mb-1">
+                    <label htmlFor="slider-b">Sisi Tegak (b)</label>
+                    <span className="font-math text-sky-700 tabular-nums">{sideB} satuan</span>
+                  </div>
+                  <input
+                    id="slider-b"
+                    type="range"
+                    min={2}
+                    max={15}
+                    value={sideB}
+                    onChange={(e) => setSideB(Number(e.target.value))}
+                    className="w-full accent-sky-600 cursor-pointer"
+                  />
                 </div>
-                <input
-                  id="slider-b"
-                  type="range"
-                  min={2}
-                  max={16}
-                  value={sideB}
-                  onChange={(e) => setSideB(Number(e.target.value))}
-                  className="w-full accent-sky-600 cursor-pointer"
-                />
-              </div>
-            </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between text-sm font-bold text-slate-800 mb-1">
+                    <label htmlFor="slider-c">Sisi Miring / Hipotenusa (c)</label>
+                    <span className="font-math text-purple-700 tabular-nums">{effectiveC} satuan</span>
+                  </div>
+                  <input
+                    id="slider-c"
+                    type="range"
+                    min={sideA + 1}
+                    max={25}
+                    value={effectiveC}
+                    onChange={(e) => setTargetC(Number(e.target.value))}
+                    className="w-full accent-purple-600 cursor-pointer"
+                  />
+                </div>
+              )}
 
-            {/* Preset Tripel Pythagoras */}
-            <div>
-              <p className="text-xs font-bold text-slate-500 mb-2">Coba Tripel Pythagoras Populer:</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 pt-1">
                 {presets.map((p) => (
                   <button
                     key={p.label}
@@ -230,8 +322,9 @@ export const MaterialScreen: React.FC<MaterialScreenProps> = ({ onNavigate }) =>
                       audioEngine.playSfx('click');
                       setSideA(p.a);
                       setSideB(p.b);
+                      setTargetC(p.c);
                     }}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-800 transition-colors cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-800 transition-colors cursor-pointer"
                   >
                     {p.label}
                   </button>
@@ -239,16 +332,86 @@ export const MaterialScreen: React.FC<MaterialScreenProps> = ({ onNavigate }) =>
               </div>
             </div>
 
-            {/* Live Calculation Output */}
-            <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-4 space-y-1.5 font-math text-sm text-purple-950">
-              <p className="font-sans text-xs font-bold text-purple-700">Hasil Perhitungan Otomatis:</p>
-              <p>c² = a² + b²</p>
-              <p>
-                c² = {sideA}² + {sideB}² = {sideA * sideA} + {sideB * sideB} = <strong>{cSquared}</strong>
-              </p>
-              <p>
-                c = √{cSquared} = <strong className="text-base text-purple-800">{sideCFormatted} satuan</strong>
-              </p>
+            {/* Interactive Stepper: Langkah 1 -> 2 -> 3 */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-slate-700">Penjelasan Bertahap (Klik tiap langkah):</p>
+                <div className="flex gap-1">
+                  {[1, 2, 3].map((step) => (
+                    <button
+                      key={step}
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playSfx('click');
+                        setActiveStep(step as 1 | 2 | 3);
+                      }}
+                      className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
+                        activeStep === step
+                          ? 'bg-purple-700 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      Langkah {step}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-purple-200 bg-purple-50/75 p-4 space-y-2.5 text-sm text-slate-800">
+                <div className="rounded-lg bg-white border border-purple-100 p-3">
+                  <p className="text-xs font-extrabold text-emerald-700">
+                    Langkah 1 · Kenali Sudut 90° & Posisi Sisi
+                  </p>
+                  <p className="text-xs sm:text-sm mt-1">
+                    {simMode === 'find_c'
+                      ? `Diketahui sisi alas a = ${sideA} dan sisi tegak b = ${sideB} mengapit sudut 90°. Yang dicari adalah sisi miring (c) tepat di depan sudut 90°.`
+                      : `Diketahui hipotenusa c = ${fmt(effectiveC)} (sisi terpanjang di depan sudut 90°) dan alas a = ${sideA}. Yang dicari adalah sisi tegak b.`}
+                  </p>
+                </div>
+
+                {activeStep >= 2 && (
+                  <div className="rounded-lg bg-white border border-purple-100 p-3">
+                    <p className="text-xs font-extrabold text-purple-700">
+                      Langkah 2 · Alasan Pemilihan Rumus
+                    </p>
+                    <p className="text-xs sm:text-sm mt-1">
+                      {simMode === 'find_c'
+                        ? `Karena c adalah sisi terpanjang, luas persegi pada c sama dengan jumlah luas persegi a dan b: c² = a² + b² = ${sideA}² + ${sideB}² = ${aSquared} + ${bSquared} = ${cSquared}.`
+                        : `Karena b adalah sisi siku-siku (lebih pendek dari c), kita kurangkan luas persegi c² dengan a²: b² = c² - a² = ${fmt(effectiveC)}² - ${sideA}² = ${cSquared} - ${aSquared} = ${bSquared}.`}
+                    </p>
+                  </div>
+                )}
+
+                {activeStep >= 3 && (
+                  <div className="rounded-lg bg-white border border-emerald-200 p-3">
+                    <p className="text-xs font-extrabold text-sky-700">
+                      Langkah 3 · Tarik Akar Kuadrat & Cek Kebenaran
+                    </p>
+                    <p className="font-math text-sm font-bold text-purple-900 mt-1">
+                      {simMode === 'find_c'
+                        ? `c = √${cSquared} = ${fmt(effectiveC)} satuan`
+                        : `b = √${bSquared} = ${fmt(effectiveB)} satuan`}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Masuk akal! Terbukti sisi miring c ({fmt(effectiveC)}) selalu lebih panjang dari sisi a ({sideA}) dan b ({fmt(effectiveB)}).
+                    </p>
+                  </div>
+                )}
+
+                {activeStep < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playSfx('click');
+                      setActiveStep((s) => Math.min(3, s + 1) as 1 | 2 | 3);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 hover:underline cursor-pointer"
+                  >
+                    <span>Lanjut ke Langkah {activeStep + 1}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -421,13 +584,12 @@ export const MaterialScreen: React.FC<MaterialScreenProps> = ({ onNavigate }) =>
         </div>
       )}
 
-      {/* Tips Professor Pythagoras */}
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 flex items-center gap-4">
         <img
           src={NPC_IMAGES.professor}
           alt="Professor Pythagoras"
           referrerPolicy="no-referrer"
-          className="h-14 w-14 rounded-xl object-cover border border-amber-300 shrink-0"
+          className="h-14 w-14 rounded-xl object-cover border border-amber-300 shrink-0 animate-hero-breathe"
         />
         <p className="text-sm text-amber-950">
           <strong>Catatan Professor Pythagoras:</strong> Hafalkan Tripel Pythagoras dasar seperti{' '}

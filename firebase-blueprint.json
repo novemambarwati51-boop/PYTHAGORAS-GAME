@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Room kuis kompetitif Teorema Pythagoras untuk 2 sampai 4 siswa dengan sinkronisasi soal, timer, dan skor realtime.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10,
+          "pattern": "^[A-Z0-9]+$",
+          "description": "Kode unik room permainan"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID pembuat room"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Nama tampilan pembuat room"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard", "mixed"],
+          "description": "Tingkat kesulitan soal kuis"
+        },
+        "questionIds": {
+          "type": "array",
+          "description": "Daftar ID soal tersinkronisasi untuk semua pemain (maks 10 soal)"
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Daftar UID pemain yang bergabung (maks 4 pemain)"
+        },
+        "players": {
+          "type": "object",
+          "description": "Peta data skor dan progres per UID pemain"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["lobby", "playing", "finished"],
+          "description": "Status siklus room"
+        },
+        "currentQuestionIndex": {
+          "type": "number",
+          "description": "Indeks soal aktif (0-9)"
+        },
+        "questionDurationSec": {
+          "type": "number",
+          "description": "Durasi timer per soal dalam detik"
+        },
+        "questionStartedAtMs": {
+          "type": "number",
+          "description": "Timestamp mulai soal aktif dalam milidetik"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan room (serverTimestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir (serverTimestamp)"
+        }
+      },
+      "required": [
+        "code",
+        "hostUid",
+        "hostName",
+        "difficulty",
+        "questionIds",
+        "memberUids",
+        "players",
+        "status",
+        "currentQuestionIndex",
+        "questionDurationSec",
+        "questionStartedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomCode}": {
+      "schema": {
+        "$ref": "#/entities/MultiplayerRoom"
+      },
+      "description": "Dokumen room kuis kompetitif realtime untuk 2-4 pemain"
+    }
+  }
+}

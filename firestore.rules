@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 10 && id.matches('^[A-Z0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+        'code',
+        'hostUid',
+        'hostName',
+        'difficulty',
+        'questionIds',
+        'memberUids',
+        'players',
+        'status',
+        'currentQuestionIndex',
+        'questionDurationSec',
+        'questionStartedAtMs',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'code',
+        'hostUid',
+        'hostName',
+        'difficulty',
+        'questionIds',
+        'memberUids',
+        'players',
+        'status',
+        'currentQuestionIndex',
+        'questionDurationSec',
+        'questionStartedAtMs',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.code is string && data.code.size() >= 4 && data.code.size() <= 10 && data.code.matches('^[A-Z0-9]+$')
+      && data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128
+      && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40
+      && data.difficulty in ['easy', 'medium', 'hard', 'mixed']
+      && data.questionIds is list && data.questionIds.size() >= 1 && data.questionIds.size() <= 10 && data.questionIds[0] is string
+      && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 && data.memberUids[0] is string
+      && data.players is map && data.players.size() >= 1 && data.players.size() <= 4
+      && data.status in ['lobby', 'playing', 'finished']
+      && data.currentQuestionIndex is number && data.currentQuestionIndex >= 0 && data.currentQuestionIndex <= 10
+      && data.questionDurationSec is number && data.questionDurationSec >= 10 && data.questionDurationSec <= 60
+      && data.questionStartedAtMs is number && data.questionStartedAtMs >= 0
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isRoomHost() {
+      return isSignedIn() && existing().hostUid == request.auth.uid;
+    }
+
+    function isRoomMember() {
+      return isSignedIn() && request.auth.uid in existing().memberUids;
+    }
+
+    // Connectivity check endpoint
+    match /test/connection {
+      allow get: if request.auth != null;
+    }
+
+    // Competitive Multiplayer Rooms (2-4 students)
+    match /rooms/{roomCode} {
+      allow get: if isSignedIn() && isValidId(roomCode);
+      allow list: if isSignedIn() && resource.data.hostUid == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(roomCode)
+        && isValidRoom(incoming())
+        && incoming().code == roomCode
+        && incoming().hostUid == request.auth.uid
+        && incoming().memberUids.size() == 1
+        && incoming().memberUids[0] == request.auth.uid
+        && incoming().players.keys().hasOnly([request.auth.uid])
+        && incoming().status == 'lobby'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(roomCode)
+        && isValidRoom(incoming())
+        && existing().status != 'finished'
+        && incoming().code == existing().code
+        && incoming().hostUid == existing().hostUid
+        && incoming().hostName == existing().hostName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Join lobby (verified user joins if room is in lobby & < 4 players, modifying only their own entry)
+          (
+            existing().status == 'lobby'
+            && !(request.auth.uid in existing().memberUids)
+            && request.auth.uid in incoming().memberUids
+            && incoming().memberUids.size() == existing().memberUids.size() + 1
+            && incoming().players.keys().hasAll(existing().memberUids)
+            && incoming().players.size() == existing().players.size() + 1
+            && incoming().players.diff(existing().players).affectedKeys().hasOnly([request.auth.uid])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'players', 'updatedAt'])
+          )
+          ||
+          // Action 2: Host starts/advances/finishes match
+          (
+            isRoomHost()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'currentQuestionIndex',
+              'questionStartedAtMs',
+              'players',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 3: Member submits answer / updates ONLY their own score entry
+          (
+            isRoomMember()
+            && existing().status == 'playing'
+            && incoming().players.size() == existing().players.size()
+            && incoming().players.diff(existing().players).affectedKeys().hasOnly([request.auth.uid])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['players', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isRoomHost();
+    }
+  }
+}

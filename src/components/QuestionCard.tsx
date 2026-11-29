@@ -33,6 +33,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   const [showHintManual, setShowHintManual] = useState<boolean>(false);
   const [shakeKey, setShakeKey] = useState<number>(0);
   const [burstCount, setBurstCount] = useState<number>(0);
+  const [revealedStepCount, setRevealedStepCount] = useState<number>(1);
 
   useEffect(() => {
     setSelectedOption('');
@@ -40,10 +41,58 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     setAttempts(0);
     setStatus('answering');
     setShowHintManual(false);
+    setRevealedStepCount(1);
   }, [question.id, playerLabel]);
 
   const isNumericMode = !question.options || question.options.length === 0;
   const maxAttempts = mode === 'campaign' ? 2 : 1;
+
+  // Bangun alasan konseptual otomatis berdasar topik & sisi yang dicari
+  const getConceptReason = () => {
+    if (question.topic === 'hitung_miring') {
+      return {
+        formula: 'c² = a² + b²  →  c = √(a² + b²)',
+        reason:
+          'Kita menjumlahkan a² dan b² karena sisi miring (c) berada di depan sudut 90° dan selalu lebih panjang daripada kedua sisi siku-sikunya.',
+      };
+    }
+    if (question.topic === 'hitung_siku') {
+      return {
+        formula: 'b² = c² - a²  atau  a² = c² - b²',
+        reason:
+          'Kita mengurangkan kuadrat sisi miring (c²) dengan kuadrat sisi siku-siku yang diketahui karena sisi siku-siku selalu lebih pendek daripada hipotenusa (c).',
+      };
+    }
+    if (question.topic === 'identifikasi_hipotenusa') {
+      return {
+        formula: 'Hipotenusa (c) = sisi di depan sudut 90°',
+        reason:
+          'Sisi miring (hipotenusa) selalu menghadap langsung sudut siku-siku (90°) dan tidak menempel pada sudut siku-siku.',
+      };
+    }
+    if (question.topic === 'kontekstual') {
+      const target = question.diagram?.highlightTarget;
+      if (target === 'a' || target === 'b') {
+        return {
+          formula: 'Sisi siku-siku = √(c² - sisi diketahui²)',
+          reason:
+            'Pada soal cerita ini, sisi miring (c) sudah diketahui sehingga panjang sisi tegak/alas dicari dengan mengurangkan kuadrat sisi miring.',
+        };
+      }
+      return {
+        formula: 'c = √(a² + b²)',
+        reason:
+          'Kedua jarak/ukuran pada soal membentuk sudut siku-siku 90°, sehingga jarak terpendek atau tali penarik adalah sisi miring (c) yang dicari dengan menjumlahkan kuadratnya.',
+      };
+    }
+    return {
+      formula: 'c² = a² + b² (sudut siku-siku = 90°)',
+      reason:
+        'Segitiga siku-siku memiliki satu sudut 90°, dan kuadrat sisi terpanjangnya sama dengan jumlah kuadrat kedua sisi siku-siku.',
+    };
+  };
+
+  const conceptMeta = getConceptReason();
 
   const checkAnswer = (rawAnswer: string) => {
     const trimmed = rawAnswer.trim();
@@ -75,6 +124,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
     if (isCorrect) {
       audioEngine.playSfx('correct');
       setBurstCount((c) => c + 1);
+      setRevealedStepCount(question.explanation.length);
       setStatus('correct');
     } else {
       audioEngine.playSfx('wrong');
@@ -82,6 +132,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       if (nextAttempts < maxAttempts) {
         setStatus('retry_hint');
       } else {
+        setRevealedStepCount(question.explanation.length);
         setStatus('revealed_wrong');
       }
     }
@@ -117,7 +168,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         <MagicParticles palette="victory" burstTrigger={burstCount} />
       )}
 
-      {/* Header metadata tanpa pill sandwich */}
+      {/* Header metadata */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
           <span className="text-sky-700">
@@ -144,7 +195,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <HelpCircle className="h-3.5 w-3.5" />
-            <span>{showHintManual ? 'Tutup Petunjuk' : 'Tanya Prof. Pythagoras'}</span>
+            <span>{showHintManual ? 'Tutup Bantuan' : 'Tanya Prof. Pythagoras'}</span>
           </button>
         )}
       </div>
@@ -156,25 +207,47 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {question.prompt}
           </h3>
 
-          {/* Petunjuk manual Professor Pythagoras */}
+          {/* Bantuan Bertahap saat menjawab salah (Percobaan 1) atau manual */}
           {(showHintManual || status === 'retry_hint') && !isFinished && (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5">
-              <img
-                src={NPC_IMAGES.professor}
-                alt="Professor Pythagoras"
-                referrerPolicy="no-referrer"
-                className="h-11 w-11 rounded-xl object-cover border border-amber-300 shrink-0 animate-hero-breathe"
-              />
-              <div className="text-sm text-amber-950">
-                <p className="font-bold flex items-center gap-1.5">
-                  <Lightbulb className="h-4 w-4 text-amber-600 shrink-0" />
-                  <span>
-                    {status === 'retry_hint'
-                      ? 'BELUM TEPAT, COBA LAGI! — Petunjuk Konsep:'
-                      : 'Petunjuk Professor Pythagoras:'}
-                  </span>
-                </p>
-                <p className="mt-1 leading-relaxed">{question.hint}</p>
+            <div className="rounded-xl border border-amber-300 bg-amber-50/95 p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                <img
+                  src={NPC_IMAGES.professor}
+                  alt="Professor Pythagoras"
+                  referrerPolicy="no-referrer"
+                  className="h-12 w-12 rounded-xl object-cover border border-amber-300 shrink-0 animate-hero-breathe"
+                />
+                <div>
+                  <p className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+                    <Lightbulb className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>
+                      {status === 'retry_hint'
+                        ? 'BELUM TEPAT, COBA LAGI! Mari kita bedah langkahnya:'
+                        : 'Panduan Langkah Professor Pythagoras:'}
+                    </span>
+                  </p>
+                  <p className="text-xs text-amber-900 mt-0.5">
+                    Ikuti alasan di bawah ini agar kamu bisa menemukan jawaban yang benar pada kesempatan berikutnya!
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 text-xs text-slate-800">
+                {question.diagram && (
+                  <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5">
+                    <strong className="text-emerald-800">Langkah 1 (Kenali Sisi):</strong>{' '}
+                    Alas (<span className="font-math font-bold">a</span>) = {question.diagram.aLabel} ·
+                    Tegak (<span className="font-math font-bold">b</span>) = {question.diagram.bLabel} ·
+                    Miring (<span className="font-math font-bold">c</span>) = {question.diagram.cLabel}
+                  </div>
+                )}
+                <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5">
+                  <strong className="text-purple-800">Langkah 2 (Alasan Rumus):</strong>{' '}
+                  <span className="font-math font-bold">{conceptMeta.formula}</span> — {conceptMeta.reason}
+                </div>
+                <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5">
+                  <strong className="text-sky-800">Langkah 3 (Petunjuk Hitung):</strong> {question.hint}
+                </div>
               </div>
             </div>
           )}
@@ -211,8 +284,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                   const isSelected = selectedOption === opt.id;
                   const isCorrectOpt =
                     isFinished && opt.id.toLowerCase() === question.correctAnswer.toLowerCase();
-                  const isWrongSelected =
-                    isFinished && isSelected && !isCorrectOpt;
+                  const isWrongSelected = isFinished && isSelected && !isCorrectOpt;
 
                   let cardClass =
                     'border-slate-200 bg-slate-50/70 hover:bg-sky-50 hover:border-sky-300 text-slate-900';
@@ -277,7 +349,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           </form>
         </div>
 
-        {/* Diagram SVG */}
+        {/* Diagram SVG Dinamis */}
         {question.diagram && (
           <div className="lg:col-span-5">
             <GeometricDiagram
@@ -294,7 +366,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         )}
       </div>
 
-      {/* Feedback Otomatis & Pembahasan Lengkap */}
+      {/* Feedback Otomatis & Penjelasan Bertahap + Alasan */}
       {isFinished && (
         <div
           className={`relative z-10 mt-6 rounded-2xl border p-5 ${
@@ -322,7 +394,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 >
                   {status === 'correct'
                     ? 'HEBAT! JAWABAN KAMU BENAR!'
-                    : 'BELUM TEPAT — YUK PELAJARI PEMBAHASANNYA!'}
+                    : 'BELUM TEPAT — PELAJARI LANGKAH PENYELESAIANNYA!'}
                 </h4>
                 {status === 'correct' && mode === 'campaign' && (
                   <p className="text-xs font-bold text-emerald-700 flex items-center gap-1.5 mt-0.5">
@@ -346,17 +418,33 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             </button>
           </div>
 
-          <div className="mt-4 rounded-xl bg-white/95 border border-slate-200 p-4">
-            <p className="text-xs font-bold text-slate-500 mb-2">
-              Pembahasan dari Professor Pythagoras:
-            </p>
-            <ul className="space-y-1.5 text-sm text-slate-800">
-              {question.explanation.map((step, i) => (
-                <li key={i} className="leading-relaxed">
-                  {i + 1}. {step}
-                </li>
+          <div className="mt-4 rounded-xl bg-white/95 border border-slate-200 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-600">
+                Pembahasan Bertahap & Alasan Konsep:
+              </p>
+              <span className="font-math text-xs font-bold text-purple-700">
+                {conceptMeta.formula}
+              </span>
+            </div>
+
+            <div className="rounded-lg bg-purple-50 border border-purple-100 p-3 text-xs text-purple-950">
+              <strong>Mengapa rumus ini digunakan?</strong> {conceptMeta.reason}
+            </div>
+
+            <div className="space-y-2">
+              {question.explanation.slice(0, revealedStepCount).map((step, i) => (
+                <div
+                  key={i}
+                  className="flex items-start gap-2.5 rounded-lg bg-slate-50 border border-slate-100 p-2.5 text-sm text-slate-800"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sky-600 text-xs font-bold text-white tabular-nums">
+                    {i + 1}
+                  </span>
+                  <p className="leading-relaxed">{step}</p>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         </div>
       )}
