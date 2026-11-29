@@ -12,6 +12,7 @@ import {
   Gem,
   Map,
   Plus,
+  RotateCcw,
   Settings,
   ShoppingBag,
   Sparkles,
@@ -71,6 +72,7 @@ export default function App() {
   const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
   const [quickName, setQuickName] = useState('');
+  const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
 
   useEffect(() => {
     audioEngine.updateSettings(audioSettings);
@@ -342,6 +344,22 @@ export default function App() {
   const handleResetProgress = () => {
     const fresh = resetProgress();
     setProgress(fresh);
+    setActiveLevel(1);
+    setQuizMode('level');
+    setPortalLevel(null);
+    setShowVictory(false);
+    setQuickName('');
+    setEvalSubTab('evaluasi');
+    setSettingsSubTab('audio');
+  };
+
+  const handleRestartFromBeginning = () => {
+    audioEngine.unlockAndResume('menu');
+    audioEngine.playSfx('unlock');
+    handleResetProgress();
+    setRestartConfirmOpen(false);
+    setActiveTab('map');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const portalLevelConfig = portalLevel ? LEVELS.find((l) => l.id === portalLevel) : null;
@@ -465,9 +483,88 @@ export default function App() {
                   <Sparkles className="h-3.5 w-3.5 text-purple-300" />
                   <span>{progress.xp} XP</span>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playSfx('click');
+                    setRestartConfirmOpen(true);
+                  }}
+                  title="Main ulang game dari awal"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-1.5 text-xs font-extrabold text-rose-100 hover:bg-rose-900 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Main Ulang</span>
+                </button>
               </div>
             </div>
           </section>
+
+          {/* Modal Konfirmasi Main Ulang dari Awal */}
+          <AnimatePresence>
+            {restartConfirmOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="restart-modal-title"
+              >
+                <motion.div
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.95, opacity: 0 }}
+                  transition={{ duration: 0.16 }}
+                  className="w-full max-w-md rounded-3xl border-2 border-[#C8A66A] bg-[#FBF4E4] p-6 shadow-2xl space-y-4 text-slate-900"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 border border-rose-300">
+                      <RotateCcw className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2
+                        id="restart-modal-title"
+                        className="font-display text-lg font-extrabold text-[#241A0F]"
+                      >
+                        Main Ulang Game dari Awal?
+                      </h2>
+                      <p className="text-xs font-semibold text-[#6E532D]">
+                        Reset seluruh petualangan ke titik awal
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-[#4A3822] leading-relaxed">
+                    Seluruh progres misi, kristal, XP, perlengkapan yang dibeli, dan hasil evaluasi
+                    akan diatur ulang kembali ke awal agar kamu bisa memulai petualangan baru.
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playSfx('click');
+                        setRestartConfirmOpen(false);
+                      }}
+                      className="rounded-xl border border-[#C8A66A] bg-white px-4 py-2.5 text-xs font-extrabold text-[#4A3822] hover:bg-amber-50 cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRestartFromBeginning}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Ya, Mulai dari Awal</span>
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Banner Sambutan Nama Petualang jika belum diisi */}
           {!progress.playerName.trim() && activeTab !== 'character' && !showVictory && (
@@ -542,6 +639,7 @@ export default function App() {
                   progress={progress}
                   onPlayAgain={() => selectDashboardTab('map')}
                   onBackToMenu={() => selectDashboardTab('map')}
+                  onRestartFromBeginning={() => setRestartConfirmOpen(true)}
                 />
               ) : (
                 <>

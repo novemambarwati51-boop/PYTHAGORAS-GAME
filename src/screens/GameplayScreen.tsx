@@ -207,6 +207,15 @@ export const GameplayScreen: React.FC<GameplayScreenProps> = ({
 
         {/* Pilihan cepat arena */}
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={resetStage}
+            title="Ulangi tantangan ini dari soal ke-1"
+            className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-[#3E3121] px-2.5 py-1.5 text-xs font-extrabold text-amber-200 hover:bg-[#4E3E29] cursor-pointer whitespace-nowrap"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Ulangi Level</span>
+          </button>
           {LEVELS.map((lvl) => {
             const unlocked = progress.unlockedLevels.includes(lvl.id);
             const active = mode === 'level' && levelId === lvl.id;

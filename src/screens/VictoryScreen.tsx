@@ -9,12 +9,14 @@ interface VictoryScreenProps {
   progress: PlayerProgress;
   onPlayAgain: () => void;
   onBackToMenu: () => void;
+  onRestartFromBeginning?: () => void;
 }
 
 export const VictoryScreen: React.FC<VictoryScreenProps> = ({
   progress,
   onPlayAgain,
   onBackToMenu,
+  onRestartFromBeginning,
 }) => {
   const hero = HERO_PROFILES[progress.heroId];
   const finalScore =
@@ -132,20 +134,34 @@ export const VictoryScreen: React.FC<VictoryScreenProps> = ({
                 }}
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700 cursor-pointer"
               >
-                <RotateCcw className="h-4 w-4" />
-                <span>MAIN LAGI</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  audioEngine.playSfx('click');
-                  onBackToMenu();
-                }}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
                 <Home className="h-4 w-4" />
-                <span>KEMBALI KE MENU</span>
+                <span>KEMBALI KE PETA</span>
               </button>
+              {onRestartFromBeginning ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playSfx('click');
+                    onRestartFromBeginning();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-5 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>MAIN ULANG DARI AWAL</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playSfx('click');
+                    onBackToMenu();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Home className="h-4 w-4" />
+                  <span>KEMBALI KE MENU</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
