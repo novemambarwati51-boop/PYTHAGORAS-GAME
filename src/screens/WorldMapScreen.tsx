@@ -1,362 +1,860 @@
-import React from 'react';
-import { CheckCircle2, Coins, Compass, Lock, MapPin, Play, Sparkles, Swords } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Coins,
+  Compass,
+  Gem,
+  Heart,
+  HelpCircle,
+  Lock,
+  MapPin,
+  Play,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  Star,
+  Swords,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import { LEVELS } from '../data/levels';
-import { HERO_PROFILES, LevelId, NPC_IMAGES, PlayerProgress, ScreenView } from '../types/game';
+import { GEAR_CATALOG, computeHeroStats } from '../data/gear';
+import {
+  DashboardTab,
+  HERO_PROFILES,
+  LevelId,
+  NPC_IMAGES,
+  PlayerProgress,
+} from '../types/game';
 import { computePlayerLevel } from '../services/storage';
 import { CrystalBadge } from '../components/CrystalBadge';
+import { GearIcon } from '../components/GearIcon';
 import { MagicParticles } from '../components/MagicParticles';
 import { audioEngine } from '../utils/audioEngine';
+
+export type QuestNodeKey =
+  | 'intro'
+  | 'materi'
+  | 'latihan'
+  | 'level1'
+  | 'level2'
+  | 'level3'
+  | 'posttest';
+
+interface QuestNodeDef {
+  id: QuestNodeKey;
+  shortLabel: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  rewardText: string;
+  ctaLabel: string;
+  x: number;
+  y: number;
+  kind: 'intro' | 'learn' | 'practice' | 'level1' | 'level2' | 'boss' | 'posttest';
+}
 
 interface WorldMapScreenProps {
   progress: PlayerProgress;
   onStartLevel: (levelId: LevelId) => void;
-  onNavigate: (screen: ScreenView) => void;
+  onStartPractice: () => void;
+  onNavigateTab: (tab: DashboardTab) => void;
+  onMarkIntroSeen: () => void;
 }
 
 export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
   progress,
   onStartLevel,
-  onNavigate,
+  onStartPractice,
+  onNavigateTab,
+  onMarkIntroSeen,
 }) => {
   const hero = HERO_PROFILES[progress.heroId];
   const lvlInfo = computePlayerLevel(progress.xp);
-  const highestUnlocked = Math.max(...progress.unlockedLevels) as LevelId;
+  const heroStats = useMemo(() => computeHeroStats(progress), [progress]);
 
-  const nodeCoords: Record<LevelId, { x: number; y: number }> = {
-    1: { x: 165, y: 215 },
-    2: { x: 455, y: 155 },
-    3: { x: 745, y: 92 },
+  const questNodes: QuestNodeDef[] = [
+    {
+      id: 'intro',
+      shortLabel: 'Intro & Pre-Test',
+      title: '1. Pengenalan & Pre-Test',
+      subtitle: 'Tes Kemampuan Awal Bersama Professor Pythagoras',
+      description:
+        'Kenali alur cerita Kerajaan Pythagora dan ukur pemahaman awalmu melalui 5 soal Pre-Test singkat.',
+      rewardText: 'Pemetaan Materi + Bonus Kesiapan',
+      ctaLabel: progress.preTest ? 'Lihat Hasil Pre-Test' : 'Mulai Pre-Test',
+      x: 545,
+      y: 295,
+      kind: 'intro',
+    },
+    {
+      id: 'materi',
+      shortLabel: 'Materi',
+      title: '2. Laboratorium Materi Pythagoras',
+      subtitle: 'Eksplorasi Segitiga Siku-Siku a, b, c',
+      description:
+        'Pelajari pembuktian rumus c² = a² + b² serta cara mencari sisi miring dan sisi tegak dengan simulator interaktif.',
+      rewardText: 'Pemahaman Konsep & Strategi',
+      ctaLabel: 'Buka Materi Interaktif',
+      x: 150,
+      y: 265,
+      kind: 'learn',
+    },
+    {
+      id: 'latihan',
+      shortLabel: 'Latihan',
+      title: '3. Latihan Kuis & Kumpul Koin',
+      subtitle: 'Arena Latihan Bebas',
+      description:
+        'Latih ketepatan menghitung segitiga siku-siku. Setiap jawaban benar memberimu Koin Emas untuk belanja perlengkapan!',
+      rewardText: '+60 XP & +40 Koin / soal benar',
+      ctaLabel: 'Mulai Latihan Cepat',
+      x: 675,
+      y: 215,
+      kind: 'practice',
+    },
+    {
+      id: 'level1',
+      shortLabel: 'Lv 1: Hutan',
+      title: '4. Level 1: Forest of Triangles',
+      subtitle: 'Misi Memperbaiki Jembatan Hutan',
+      description: LEVELS[0].missionSummary,
+      rewardText: 'Kristal Hutan Emerald + 200 XP Bonus',
+      ctaLabel: progress.completedLevels.includes(1) ? 'Mainkan Ulang Lv 1' : 'Mulai Level 1',
+      x: 380,
+      y: 195,
+      kind: 'level1',
+    },
+    {
+      id: 'level2',
+      shortLabel: 'Lv 2: Gunung',
+      title: '5. Level 2: Mountain of Numbers',
+      subtitle: 'Misi Memperbaiki Menara Pegunungan',
+      description: LEVELS[1].missionSummary,
+      rewardText: 'Kristal Gunung Langit + 200 XP Bonus',
+      ctaLabel: progress.completedLevels.includes(2) ? 'Mainkan Ulang Lv 2' : 'Mulai Level 2',
+      x: 165,
+      y: 135,
+      kind: 'level2',
+    },
+    {
+      id: 'level3',
+      shortLabel: 'Boss Kastil',
+      title: '6. Level 3: Shadow Math Castle',
+      subtitle: 'Pertarungan Boss Melawan Shadow Math',
+      description: LEVELS[2].missionSummary,
+      rewardText: 'Kristal Kastil Ungu + Gelar Penyelamat',
+      ctaLabel: progress.completedLevels.includes(3) ? 'Tantang Ulang Boss' : 'Lawan Shadow Math',
+      x: 335,
+      y: 68,
+      kind: 'boss',
+    },
+    {
+      id: 'posttest',
+      shortLabel: 'Post-Test',
+      title: '7. Post-Test & Sertifikat Kerajaan',
+      subtitle: 'Evaluasi Akhir & Penghargaan Master Pythagora',
+      description:
+        'Buktikan peningkatan kemampuanmu setelah mengalahkan Shadow Math dan cetak Sertifikat Resmi Master Pythagora.',
+      rewardText: 'Rapor Kompetensi & Sertifikat Cetak',
+      ctaLabel: progress.postTest ? 'Lihat Evaluasi & Sertifikat' : 'Kerjakan Post-Test',
+      x: 695,
+      y: 78,
+      kind: 'posttest',
+    },
+  ];
+
+  const getNodeState = (id: QuestNodeKey) => {
+    switch (id) {
+      case 'intro':
+        return {
+          unlocked: true,
+          completed: Boolean(progress.preTest) || progress.hasSeenIntro,
+          progressLabel: progress.preTest ? `${progress.preTest.score}%` : undefined,
+        };
+      case 'materi':
+        return {
+          unlocked: true,
+          completed: progress.hasStudiedMaterial,
+          progressLabel: undefined,
+        };
+      case 'latihan':
+        return {
+          unlocked: true,
+          completed: progress.practiceCompleted >= 1 || progress.totalCorrect >= 5,
+          progressLabel: `${Math.min(100, Math.round((progress.totalCorrect / 5) * 100))}%`,
+        };
+      case 'level1':
+        return {
+          unlocked: progress.unlockedLevels.includes(1),
+          completed: progress.completedLevels.includes(1),
+          progressLabel: undefined,
+        };
+      case 'level2':
+        return {
+          unlocked: progress.unlockedLevels.includes(2),
+          completed: progress.completedLevels.includes(2),
+          progressLabel: undefined,
+        };
+      case 'level3':
+        return {
+          unlocked: progress.unlockedLevels.includes(3),
+          completed: progress.completedLevels.includes(3),
+          progressLabel: undefined,
+        };
+      case 'posttest':
+        return {
+          unlocked:
+            progress.completedLevels.includes(3) || Boolean(progress.postTest),
+          completed: Boolean(progress.postTest),
+          progressLabel: progress.postTest ? `${progress.postTest.score}%` : undefined,
+        };
+    }
   };
 
-  const heroPos = nodeCoords[highestUnlocked];
+  const completedQuestCount = questNodes.filter((n) => getNodeState(n.id).completed).length;
+
+  const recommendedNodeId = useMemo<QuestNodeKey>(() => {
+    const firstTodo = questNodes.find((n) => {
+      const st = getNodeState(n.id);
+      return st.unlocked && !st.completed;
+    });
+    return firstTodo?.id ?? 'level3';
+  }, [progress]);
+
+  const [selectedNodeId, setSelectedNodeId] = useState<QuestNodeKey>(recommendedNodeId);
+  const selectedNode = questNodes.find((n) => n.id === selectedNodeId) ?? questNodes[0];
+  const selectedState = getNodeState(selectedNode.id);
+
+  const launchNode = (nodeId: QuestNodeKey) => {
+    const st = getNodeState(nodeId);
+    if (!st.unlocked) {
+      audioEngine.playSfx('wrong');
+      return;
+    }
+    audioEngine.playSfx('click');
+    if (nodeId === 'intro') {
+      onMarkIntroSeen();
+      onNavigateTab('evaluasi');
+    } else if (nodeId === 'materi') {
+      onNavigateTab('materi');
+    } else if (nodeId === 'latihan') {
+      onStartPractice();
+    } else if (nodeId === 'level1') {
+      onStartLevel(1);
+    } else if (nodeId === 'level2') {
+      onStartLevel(2);
+    } else if (nodeId === 'level3') {
+      onStartLevel(3);
+    } else if (nodeId === 'posttest') {
+      onNavigateTab('evaluasi');
+    }
+  };
+
+  // Edge pairs connecting nodes 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 (plus shortcut Intro -> Latihan -> Quiz)
+  const edges: [QuestNodeKey, QuestNodeKey][] = [
+    ['intro', 'materi'],
+    ['intro', 'latihan'],
+    ['materi', 'level1'],
+    ['latihan', 'level1'],
+    ['level1', 'level2'],
+    ['level2', 'level3'],
+    ['level3', 'posttest'],
+  ];
+
+  const activeNodeObj = questNodes.find((n) => n.id === recommendedNodeId) ?? questNodes[0];
+
+  const equippedWeapon = progress.equippedGear.weapon
+    ? GEAR_CATALOG.find((g) => g.id === progress.equippedGear.weapon)
+    : undefined;
+  const equippedArmor = progress.equippedGear.armor
+    ? GEAR_CATALOG.find((g) => g.id === progress.equippedGear.armor)
+    : undefined;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 space-y-6">
-      {/* Header Status Petualang */}
-      <div className="rounded-2xl border border-slate-200 bg-white/95 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-        <div className="flex items-center gap-4">
-          <img
-            src={hero.image}
-            alt={hero.name}
-            referrerPolicy="no-referrer"
-            className="h-16 w-16 rounded-2xl object-cover border-2 border-amber-400 shrink-0 animate-hero-breathe"
-          />
-          <div>
-            <p className="text-xs font-bold text-purple-700">Peta Dunia Fantasi Kerajaan Pythagora</p>
-            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
-              {progress.playerName || hero.name} · {lvlInfo.title}
-            </h1>
-            <div className="mt-1 flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
-              <span className="tabular-nums text-sky-700">Level {lvlInfo.level}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums text-purple-700">{progress.xp} XP</span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 tabular-nums text-amber-700">
-                <Coins className="h-3.5 w-3.5" />
-                {progress.coins} Koin
+    <div className="space-y-5">
+      {/* Grid Dashboard Utama: Kiri Peta Misi 7 Node (65%) + Kanan Briefing Misi & Hero Gear (35%) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* KIRI: PETA DUNIA FANTASI 7 NODE (Gaya Panel Kiri Referensi) */}
+        <section
+          aria-label="Peta Petualangan 7 Tahap Kerajaan Pythagora"
+          className="xl:col-span-8 relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-[#C8A66A] bg-[#5C89B5] p-3.5 sm:p-5 shadow-lg"
+        >
+          <MagicParticles palette="kingdom" className="opacity-70" />
+
+          {/* Bar Judul & Progress X/7 (seperti pojok kanan atas referensi) */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-2 rounded-xl bg-white/95 border border-[#C8A66A] px-3.5 py-2 shadow-sm">
+              <MapPin className="h-4 w-4 text-emerald-700 shrink-0" />
+              <span className="text-xs font-extrabold text-slate-900">
+                Peta Petualangan Kerajaan Pythagora · Klik titik misi!
               </span>
             </div>
-          </div>
-        </div>
 
-        {/* Koleksi 3 Kristal */}
-        <div className="flex items-center gap-4">
-          <CrystalBadge crystalId="forest" collected={progress.crystals.includes('forest')} size="sm" />
-          <CrystalBadge crystalId="mountain" collected={progress.crystals.includes('mountain')} size="sm" />
-          <CrystalBadge crystalId="castle" collected={progress.crystals.includes('castle')} size="sm" />
-        </div>
-      </div>
-
-      {/* Peta Dunia Fantasi Interaktif */}
-      <section
-        aria-label="Peta Dunia Kerajaan Pythagora"
-        className="relative overflow-hidden rounded-3xl border border-sky-200 bg-gradient-to-b from-sky-200 via-emerald-100 to-indigo-100 p-4 sm:p-6 shadow-md"
-      >
-        <MagicParticles palette="kingdom" />
-
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800">
-            <MapPin className="h-4 w-4 text-purple-700" />
-            <span>Klik wilayah yang sudah terbuka pada peta untuk langsung memulai misi!</span>
-          </div>
-          <span className="text-xs font-bold text-purple-800">
-            Progres Kerajaan: {progress.completedLevels.length}/3 Wilayah Diselamatkan
-          </span>
-        </div>
-
-        <div className="relative z-10 overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-b from-sky-100 via-emerald-50 to-sky-50 shadow-inner">
-          <svg
-            viewBox="0 0 900 300"
-            className="w-full h-auto select-none"
-            role="img"
-            aria-label="Peta interaktif tiga wilayah Kerajaan Pythagora"
-          >
-            {/* Langit & Awan Parallax */}
-            <defs>
-              <linearGradient id="skyMapGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#BAE6FD" />
-                <stop offset="65%" stopColor="#E0F2FE" />
-                <stop offset="100%" stopColor="#DDD6FE" />
-              </linearGradient>
-            </defs>
-            <rect x="0" y="0" width="900" height="300" fill="url(#skyMapGrad)" />
-
-            <g className="animate-cloud-drift">
-              <ellipse cx="140" cy="48" rx="48" ry="15" fill="#FFFFFF" opacity="0.88" />
-              <ellipse cx="420" cy="36" rx="56" ry="16" fill="#FFFFFF" opacity="0.85" />
-            </g>
-
-            {/* Zona 1: Hutan Segitiga (Kiri Bawah) */}
-            <path d="M0 175 Q170 140 340 190 L340 300 L0 300 Z" fill="#6EE7B7" opacity="0.6" />
-            <path d="M0 225 Q180 195 360 235 L360 300 L0 300 Z" fill="#10B981" opacity="0.55" />
-            {/* Sungai biru hutan */}
-            <path d="M90 295 Q160 245 235 295" fill="none" stroke="#38BDF8" strokeWidth="18" strokeLinecap="round" opacity="0.7" />
-            {/* Pohon Hutan */}
-            <polygon points="70,215 92,162 114,215" fill="#047857" />
-            <polygon points="242,212 262,168 282,212" fill="#059669" />
-
-            {/* Zona 2: Pegunungan Angka (Tengah) */}
-            <polygon points="300,260 445,82 595,260" fill="#94A3B8" opacity="0.45" />
-            <polygon points="405,132 445,82 485,132 460,124 445,136 430,124" fill="#FFFFFF" opacity="0.9" />
-            <rect x="442" y="102" width="26" height="44" rx="3" fill="#0284C7" opacity="0.85" />
-            <polygon points="438,102 455,82 472,102" fill="#F59E0B" />
-
-            {/* Zona 3: Kastil Shadow Math (Kanan Atas) */}
-            <path d="M560 260 Q720 110 900 130 L900 300 L560 300 Z" fill="#4C1D95" opacity="0.32" />
-            <g opacity="0.9">
-              <rect x="712" y="44" width="66" height="58" rx="4" fill="#312E81" />
-              <rect x="702" y="32" width="18" height="70" rx="2" fill="#4338CA" />
-              <rect x="770" y="32" width="18" height="70" rx="2" fill="#4338CA" />
-              <polygon points="700,32 711,12 722,32" fill="#7C3AED" />
-              <polygon points="768,32 779,12 790,32" fill="#7C3AED" />
-              <polygon points="732,44 745,18 758,44" fill="#A855F7" />
-            </g>
-
-            {/* Jalur Petualangan Berkelok */}
-            <path
-              d="M 165 215 Q 305 225 455 155"
-              fill="none"
-              stroke={progress.unlockedLevels.includes(2) ? '#F59E0B' : '#94A3B8'}
-              strokeWidth="6"
-              strokeDasharray="10 8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M 455 155 Q 600 140 745 92"
-              fill="none"
-              stroke={progress.unlockedLevels.includes(3) ? '#A855F7' : '#94A3B8'}
-              strokeWidth="6"
-              strokeDasharray="10 8"
-              strokeLinecap="round"
-            />
-
-            {/* 3 Node Wilayah Interaktif */}
-            {LEVELS.map((lvl) => {
-              const pos = nodeCoords[lvl.id];
-              const isUnlocked = progress.unlockedLevels.includes(lvl.id);
-              const isDone = progress.completedLevels.includes(lvl.id);
-              const fillNode = !isUnlocked
-                ? '#94A3B8'
-                : lvl.id === 1
-                ? '#10B981'
-                : lvl.id === 2
-                ? '#0EA5E9'
-                : '#7C3AED';
-
-              return (
-                <g
-                  key={lvl.id}
-                  onClick={() => {
-                    if (!isUnlocked) return;
-                    audioEngine.playSfx('click');
-                    onStartLevel(lvl.id);
-                  }}
-                  className={isUnlocked ? 'cursor-pointer' : 'cursor-not-allowed'}
-                >
-                  {isUnlocked && (
-                    <circle
-                      cx={pos.x}
-                      cy={pos.y}
-                      r="26"
-                      fill={fillNode}
-                      opacity="0.22"
-                    />
-                  )}
-                  <circle
-                    cx={pos.x}
-                    cy={pos.y}
-                    r="18"
-                    fill={fillNode}
-                    stroke="#FFFFFF"
-                    strokeWidth="3.5"
-                  />
-                  <text
-                    x={pos.x}
-                    y={pos.y + 5}
-                    textAnchor="middle"
-                    fontSize="13"
-                    fontWeight="800"
-                    fill="#FFFFFF"
-                  >
-                    {isDone ? '✓' : lvl.id}
-                  </text>
-
-                  {/* Label Wilayah */}
-                  <rect
-                    x={pos.x - 74}
-                    y={pos.y + 24}
-                    width="148"
-                    height="24"
-                    rx="8"
-                    fill="#FFFFFF"
-                    stroke={isUnlocked ? fillNode : '#CBD5E1'}
-                    strokeWidth="1.5"
-                  />
-                  <text
-                    x={pos.x}
-                    y={pos.y + 40}
-                    textAnchor="middle"
-                    fontSize="11"
-                    fontWeight="800"
-                    fill="#0F172A"
-                  >
-                    {lvl.id === 1
-                      ? 'Forest of Triangles'
-                      : lvl.id === 2
-                      ? 'Mountain of Numbers'
-                      : 'Shadow Math Castle'}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* Token Hero Aktif pada Node Terakhir yang Terbuka */}
-            <g className="animate-hero-breathe">
-              <circle
-                cx={heroPos.x - 32}
-                cy={heroPos.y - 16}
-                r="16"
-                fill="#FBBF24"
-                stroke="#FFFFFF"
-                strokeWidth="2.5"
-              />
-              <text
-                x={heroPos.x - 32}
-                y={heroPos.y - 11}
-                textAnchor="middle"
-                fontSize="12"
-                fontWeight="800"
-                fill="#0F172A"
-              >
-                {hero.name[0]}
-              </text>
-            </g>
-          </svg>
-        </div>
-      </section>
-
-      {/* Rekomendasi Pre-Test jika belum diambil */}
-      {!progress.preTest && (
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <img
-              src={NPC_IMAGES.professor}
-              alt="Professor Pythagoras"
-              referrerPolicy="no-referrer"
-              className="h-12 w-12 rounded-xl object-cover border border-sky-300 shrink-0 animate-hero-breathe"
-            />
-            <div className="text-sm text-sky-950">
-              <p className="font-bold">Saran Professor Pythagoras: Kerjakan Pre-Test dulu!</p>
-              <p className="text-xs text-sky-800">
-                Hanya 5 soal singkat untuk mengetahui pemahaman awalmu sebelum bertualang.
-              </p>
+            <div className="flex items-center gap-2.5 rounded-xl bg-white/95 border border-[#C8A66A] px-3.5 py-2 shadow-sm">
+              <span className="font-math text-xs font-extrabold text-slate-800 tabular-nums">
+                {completedQuestCount}/7 Misi
+              </span>
+              <div className="h-2.5 w-24 overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className="h-full rounded-full bg-sky-500 transition-all duration-300"
+                  style={{ width: `${Math.round((completedQuestCount / 7) * 100)}%` }}
+                />
+              </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playSfx('click');
-              onNavigate('evaluasi');
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Compass className="h-4 w-4" />
-            <span>Kerjakan Pre-Test</span>
-          </button>
-        </div>
-      )}
 
-      {/* Detail Kartu 3 Level */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Kanvas Peta Pulau 2.5D dengan 7 Node & Panah Hijau/Biru */}
+          <div className="relative z-10 overflow-hidden rounded-2xl border-2 border-white/80 bg-[#5C8DB8] shadow-inner">
+            <svg
+              viewBox="0 0 860 360"
+              className="w-full h-auto select-none block"
+              role="img"
+              aria-label="Peta Pulau Petualangan 7 Tahap Kerajaan Pythagora"
+            >
+              <defs>
+                <linearGradient id="oceanGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#6398C7" />
+                  <stop offset="60%" stopColor="#4F84B5" />
+                  <stop offset="100%" stopColor="#3B6D9C" />
+                </linearGradient>
+                <linearGradient id="plateauTop" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#B8D485" />
+                  <stop offset="100%" stopColor="#7FB865" />
+                </linearGradient>
+                <linearGradient id="cliffWall" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#C87A5B" />
+                  <stop offset="100%" stopColor="#8E4E37" />
+                </linearGradient>
+                <marker
+                  id="arrowDone"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                </marker>
+                <marker
+                  id="arrowActive"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8" />
+                </marker>
+              </defs>
+
+              {/* Laut Biru */}
+              <rect x="0" y="0" width="860" height="360" fill="url(#oceanGrad)" />
+              {/* Riak Pantai Pulau */}
+              <ellipse cx="420" cy="215" rx="370" ry="150" fill="#7CC4E0" opacity="0.35" />
+
+              {/* Tebing & Daratan Pulau Utama (kiri ke kanan) */}
+              <path
+                d="M 65 255 Q 110 105 255 60 Q 415 25 565 82 Q 725 135 765 255 L 730 335 Q 520 350 325 328 Q 145 340 65 280 Z"
+                fill="url(#cliffWall)"
+              />
+              {/* Permukaan Dataran Hijau & Ngarai Terakota */}
+              <path
+                d="M 80 235 Q 125 95 265 55 Q 410 22 555 75 Q 705 125 745 235 L 705 305 Q 520 322 330 296 Q 160 308 80 245 Z"
+                fill="url(#plateauTop)"
+              />
+              {/* Ngarai Tengah Batu Merah */}
+              <path
+                d="M 275 110 Q 380 85 480 120 L 455 215 Q 355 240 260 205 Z"
+                fill="#D69473"
+                opacity="0.72"
+              />
+              {/* Sungai Biru Mengalir dari Gunung ke Teluk */}
+              <path
+                d="M 210 95 Q 310 165 445 210 T 520 335"
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="16"
+                strokeLinecap="round"
+                opacity="0.82"
+              />
+              {/* Jembatan Kayu di Level 1 */}
+              <rect x="358" y="182" width="44" height="14" rx="3" fill="#92400E" />
+
+              {/* Pulau Timur Laut (Post-Test Citadel) */}
+              <path
+                d="M 620 65 Q 695 30 775 68 L 765 135 Q 690 148 630 112 Z"
+                fill="#B88367"
+              />
+              <path
+                d="M 628 60 Q 695 32 768 62 L 758 106 Q 695 118 635 88 Z"
+                fill="#9BC874"
+              />
+              {/* Benteng / Kastil Kecil di Pulau Timur Laut */}
+              <rect x="678" y="28" width="38" height="32" rx="3" fill="#E6C9A8" stroke="#A67B5B" strokeWidth="2" />
+              <rect x="670" y="20" width="12" height="40" rx="2" fill="#D4AF8A" />
+              <rect x="712" y="20" width="12" height="40" rx="2" fill="#D4AF8A" />
+
+              {/* Kastil Shadow Math (Utara Tengah) */}
+              <g>
+                <rect x="312" y="22" width="48" height="38" rx="3" fill="#4338CA" />
+                <polygon points="308,24 322,6 336,24" fill="#7C3AED" />
+                <polygon points="336,24 350,6 364,24" fill="#7C3AED" />
+              </g>
+
+              {/* Pegunungan Bersalju (Barat Laut) */}
+              <polygon points="105,135 162,48 220,135" fill="#94A3B8" opacity="0.8" />
+              <polygon points="139,83 162,48 185,83 168,77 162,86 155,77" fill="#FFFFFF" />
+
+              {/* Pepohonan Hutan Segitiga */}
+              <g fill="#15803D">
+                <circle cx="115" cy="242" r="14" />
+                <circle cx="195" cy="285" r="13" />
+                <circle cx="255" cy="240" r="15" />
+                <circle cx="465" cy="255" r="14" />
+                <circle cx="620" cy="235" r="14" />
+                <circle cx="715" cy="245" r="12" />
+              </g>
+
+              {/* Panah Jalur Antar Node (Hijau = selesai, Biru Muda = aktif, Abu = terkunci) */}
+              {edges.map(([fromId, toId]) => {
+                const fromNode = questNodes.find((n) => n.id === fromId)!;
+                const toNode = questNodes.find((n) => n.id === toId)!;
+                const fromSt = getNodeState(fromId);
+                const toSt = getNodeState(toId);
+
+                const isDonePath = fromSt.completed && toSt.completed;
+                const isActivePath = fromSt.completed && toSt.unlocked && !toSt.completed;
+                const strokeColor = isDonePath
+                  ? '#059669'
+                  : isActivePath
+                  ? '#38BDF8'
+                  : '#CBD5E1';
+
+                // Perpendek garis sedikit agar panah berhenti tepat di tepi lingkaran node
+                const dx = toNode.x - fromNode.x;
+                const dy = toNode.y - fromNode.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const padStart = 24;
+                const padEnd = 28;
+                const x1 = fromNode.x + (dx / len) * padStart;
+                const y1 = fromNode.y + (dy / len) * padStart;
+                const x2 = toNode.x - (dx / len) * padEnd;
+                const y2 = toNode.y - (dy / len) * padEnd;
+
+                return (
+                  <line
+                    key={`${fromId}-${toId}`}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke={strokeColor}
+                    strokeWidth={isDonePath || isActivePath ? 6 : 4}
+                    strokeLinecap="round"
+                    strokeDasharray={isDonePath || isActivePath ? undefined : '7 7'}
+                    opacity={isDonePath || isActivePath ? 0.95 : 0.6}
+                    markerEnd={
+                      isDonePath
+                        ? 'url(#arrowDone)'
+                        : isActivePath
+                        ? 'url(#arrowActive)'
+                        : undefined
+                    }
+                  />
+                );
+              })}
+
+              {/* 7 Node Misi Interaktif */}
+              {questNodes.map((node) => {
+                const st = getNodeState(node.id);
+                const isSelected = selectedNodeId === node.id;
+                const isRecommended = recommendedNodeId === node.id;
+
+                const ringColor = !st.unlocked
+                  ? '#94A3B8'
+                  : st.completed
+                  ? '#10B981'
+                  : '#F97316';
+
+                return (
+                  <g
+                    key={node.id}
+                    onClick={() => {
+                      audioEngine.playSfx('click');
+                      setSelectedNodeId(node.id);
+                    }}
+                    onDoubleClick={() => launchNode(node.id)}
+                    className="cursor-pointer"
+                  >
+                    {/* Halo Sorotan Node Terpilih / Aktif */}
+                    {(isSelected || isRecommended) && (
+                      <circle
+                        cx={node.x}
+                        cy={node.y}
+                        r={isSelected ? 30 : 26}
+                        fill={isRecommended ? '#F59E0B' : '#38BDF8'}
+                        opacity={isSelected ? 0.35 : 0.22}
+                      />
+                    )}
+
+                    {/* Cincin Luar Node */}
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r="22"
+                      fill="#FFFFFF"
+                      stroke={ringColor}
+                      strokeWidth={isSelected ? '5' : '4'}
+                    />
+
+                    {/* Lingkaran Dalam Node */}
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r="14"
+                      fill={
+                        !st.unlocked
+                          ? '#CBD5E1'
+                          : st.completed
+                          ? '#10B981'
+                          : isRecommended
+                          ? '#FFF7ED'
+                          : '#E0F2FE'
+                      }
+                    />
+
+                    {/* Simbol Node */}
+                    <text
+                      x={node.x}
+                      y={node.y + 5}
+                      textAnchor="middle"
+                      fontSize="14"
+                      fontWeight="900"
+                      fill={
+                        !st.unlocked
+                          ? '#475569'
+                          : st.completed
+                          ? '#FFFFFF'
+                          : isRecommended
+                          ? '#EA580C'
+                          : '#0369A1'
+                      }
+                    >
+                      {!st.unlocked ? '🔒' : st.completed ? '✓' : isRecommended ? '?' : '★'}
+                    </text>
+
+                    {/* Label Tag Putih di Bawah Node */}
+                    <rect
+                      x={node.x - 52}
+                      y={node.y + 25}
+                      width="104"
+                      height="18"
+                      rx="6"
+                      fill={isSelected ? '#2D2418' : '#FFFFFF'}
+                      stroke={isSelected ? '#F59E0B' : '#CBD5E1'}
+                      strokeWidth="1.2"
+                    />
+                    <text
+                      x={node.x}
+                      y={node.y + 37}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fontWeight="800"
+                      fill={isSelected ? '#FEF3C7' : '#0F172A'}
+                    >
+                      {node.shortLabel}
+                    </text>
+
+                    {st.progressLabel && (
+                      <text
+                        x={node.x + 30}
+                        y={node.y - 16}
+                        textAnchor="middle"
+                        fontSize="9.5"
+                        fontWeight="900"
+                        fill="#1E293B"
+                      >
+                        {st.progressLabel}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* Token Hero Aktif Mengambang di Node Rekomendasi */}
+              <g className="animate-hero-breathe">
+                <circle
+                  cx={activeNodeObj.x - 28}
+                  cy={activeNodeObj.y - 20}
+                  r="14"
+                  fill="#FBBF24"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.5"
+                />
+                <text
+                  x={activeNodeObj.x - 28}
+                  y={activeNodeObj.y - 15}
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontWeight="900"
+                  fill="#0F172A"
+                >
+                  {hero.name[0]}
+                </text>
+              </g>
+            </svg>
+          </div>
+
+          {/* 3 Kristal Kerajaan Strip */}
+          <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/95 border border-[#C8A66A] px-4 py-2.5">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800">
+              <Gem className="h-4 w-4 text-purple-700" />
+              <span>Koleksi Kristal Kerajaan ({progress.crystals.length}/3):</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <CrystalBadge
+                crystalId="forest"
+                collected={progress.crystals.includes('forest')}
+                size="sm"
+              />
+              <CrystalBadge
+                crystalId="mountain"
+                collected={progress.crystals.includes('mountain')}
+                size="sm"
+              />
+              <CrystalBadge
+                crystalId="castle"
+                collected={progress.crystals.includes('castle')}
+                size="sm"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* KANAN: PANEL BRIEFING MISI TERPILIH + SNAPSHOT HERO & TOKO (35%) */}
+        <aside className="xl:col-span-4 flex flex-col gap-5">
+          {/* Kartu Misi Terpilih */}
+          <div className="rounded-3xl border-2 border-[#C8A66A] bg-[#FBF4E4] p-5 shadow-md space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-extrabold text-[#7B5620]">
+                  {selectedState.completed
+                    ? 'Misi Telah Diselamatkan'
+                    : selectedState.unlocked
+                    ? 'Misi Siap Dijalankan'
+                    : 'Misi Masih Terkunci'}
+                </p>
+                <h2 className="font-display text-xl font-extrabold text-[#241A0F] mt-0.5">
+                  {selectedNode.title}
+                </h2>
+                <p className="text-xs font-bold text-[#6E532D]">{selectedNode.subtitle}</p>
+              </div>
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  selectedState.completed
+                    ? 'bg-emerald-600 text-white'
+                    : selectedState.unlocked
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-slate-200 text-slate-500'
+                }`}
+              >
+                {selectedState.completed ? (
+                  <CheckCircle2 className="h-5 w-5" />
+                ) : !selectedState.unlocked ? (
+                  <Lock className="h-5 w-5" />
+                ) : selectedNode.kind === 'boss' ? (
+                  <Swords className="h-5 w-5" />
+                ) : selectedNode.kind === 'learn' ? (
+                  <BookOpen className="h-5 w-5" />
+                ) : selectedNode.kind === 'posttest' ? (
+                  <Trophy className="h-5 w-5" />
+                ) : (
+                  <HelpCircle className="h-5 w-5" />
+                )}
+              </div>
+            </div>
+
+            <p className="text-sm text-[#4A3822] leading-relaxed">{selectedNode.description}</p>
+
+            <div className="rounded-xl border border-[#D8BC88] bg-white/85 px-3.5 py-2.5 text-xs">
+              <span className="font-extrabold text-purple-800">Hadiah: </span>
+              <span className="font-semibold text-slate-700">{selectedNode.rewardText}</span>
+            </div>
+
+            <button
+              type="button"
+              disabled={!selectedState.unlocked}
+              onClick={() => launchNode(selectedNode.id)}
+              className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold transition-colors whitespace-nowrap ${
+                !selectedState.unlocked
+                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  : selectedNode.kind === 'boss'
+                  ? 'bg-purple-700 text-white hover:bg-purple-800 cursor-pointer'
+                  : 'bg-emerald-700 text-white hover:bg-emerald-600 cursor-pointer'
+              }`}
+            >
+              <Play className="h-4 w-4 fill-current" />
+              <span>
+                {selectedState.unlocked
+                  ? selectedNode.ctaLabel
+                  : 'Selesaikan Misi Sebelumnya Dulu'}
+              </span>
+            </button>
+          </div>
+
+          {/* Kartu Ringkasan Hero, Perlengkapan & Pintasan Cepat */}
+          <div className="flex-1 rounded-3xl border-2 border-[#C8A66A] bg-[#2C2217] p-5 text-amber-50 shadow-md flex flex-col justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <img
+                src={hero.image}
+                alt={hero.name}
+                referrerPolicy="no-referrer"
+                className="h-16 w-16 rounded-2xl object-cover border-2 border-amber-400 shrink-0 animate-hero-breathe"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`h-3.5 w-3.5 ${
+                        i < heroStats.stars ? 'fill-amber-400 text-amber-400' : 'text-stone-600'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <h3 className="font-display text-lg font-extrabold text-amber-100 truncate">
+                  {progress.playerName || hero.name}
+                </h3>
+                <p className="text-xs font-bold text-amber-200/80">
+                  {hero.role} · Lv {lvlInfo.level} · {heroStats.powerRating} PWR
+                </p>
+              </div>
+            </div>
+
+            {/* Perlengkapan Aktif Singkat */}
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="flex items-center gap-2 rounded-xl bg-[#3A2D1F] border border-[#6E5432] p-2">
+                {equippedWeapon ? (
+                  <GearIcon item={equippedWeapon} size="sm" />
+                ) : (
+                  <Shield className="h-8 w-8 text-amber-300" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[10px] text-amber-200/70">Senjata</p>
+                  <p className="font-bold text-amber-100 truncate">
+                    {equippedWeapon?.name ?? 'Belum ada'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl bg-[#3A2D1F] border border-[#6E5432] p-2">
+                {equippedArmor ? (
+                  <GearIcon item={equippedArmor} size="sm" />
+                ) : (
+                  <Shield className="h-8 w-8 text-amber-300" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[10px] text-amber-200/70">Jubah / Zirah</p>
+                  <p className="font-bold text-amber-100 truncate">
+                    {equippedArmor?.name ?? 'Belum ada'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs font-bold text-amber-200 border-t border-amber-500/20 pt-3">
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Heart className="h-3.5 w-3.5 fill-rose-400 text-rose-400" />
+                {heroStats.maxHearts} Hati Maks
+              </span>
+              <span className="inline-flex items-center gap-1 tabular-nums text-amber-300">
+                <Coins className="h-3.5 w-3.5 text-amber-400" />
+                {progress.coins} Koin
+              </span>
+              <span className="inline-flex items-center gap-1 tabular-nums text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5" />+{heroStats.bonusXp} XP/soal
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSfx('click');
+                  onNavigateTab('gear');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300 cursor-pointer whitespace-nowrap"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                <span>Toko & Tas</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSfx('click');
+                  onNavigateTab('multiplayer');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/60 bg-sky-500/20 px-3 py-2.5 text-xs font-extrabold text-sky-100 hover:bg-sky-500/30 cursor-pointer whitespace-nowrap"
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Multiplayer</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Ringkasan Cepat 3 Wilayah Petualangan di Bawah Peta */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {LEVELS.map((level) => {
           const isUnlocked = progress.unlockedLevels.includes(level.id);
           const isCompleted = progress.completedLevels.includes(level.id);
 
-          const accentBorder =
-            level.id === 1
-              ? 'border-emerald-200'
-              : level.id === 2
-              ? 'border-sky-200'
-              : 'border-purple-300';
-
-          const headerGradient =
-            level.id === 1
-              ? 'from-emerald-600 to-teal-700'
-              : level.id === 2
-              ? 'from-sky-600 to-indigo-700'
-              : 'from-purple-800 to-slate-900';
-
           return (
             <div
               key={level.id}
-              className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-white shadow-sm ${accentBorder} ${
-                !isUnlocked ? 'opacity-80' : ''
-              }`}
+              className={`flex flex-col justify-between rounded-2xl border-2 bg-[#FBF4E4] p-4 shadow-sm ${
+                level.id === 1
+                  ? 'border-emerald-400/70'
+                  : level.id === 2
+                  ? 'border-sky-400/70'
+                  : 'border-purple-400/70'
+              } ${!isUnlocked ? 'opacity-80' : ''}`}
             >
-              <div>
-                <div className={`bg-gradient-to-r ${headerGradient} p-5 text-white`}>
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-white/90">
-                    <span>{level.difficultyLabel}</span>
-                    <span>+{level.bonusXp} XP Bonus</span>
-                  </div>
-                  <h2 className="mt-1 font-display text-xl font-extrabold">{level.title}</h2>
-                  <p className="text-xs text-white/85 mt-0.5">{level.subtitle}</p>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-extrabold text-[#6E532D]">
+                  <span>{level.difficultyLabel}</span>
+                  <span>+{level.bonusXp} XP Bonus</span>
                 </div>
-
-                <div className="p-5 space-y-4">
-                  <p className="text-sm text-slate-600 leading-relaxed">{level.missionSummary}</p>
-
-                  <div>
-                    <p className="text-xs font-bold text-slate-500 mb-1.5">Materi Utama:</p>
-                    <ul className="space-y-1 text-xs text-slate-700">
-                      {level.topicsFocus.map((topic, idx) => (
-                        <li key={idx} className="flex items-start gap-1.5">
-                          <span className="text-emerald-600 font-bold">•</span>
-                          <span>{topic}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                <h3 className="font-display text-lg font-extrabold text-[#241A0F]">
+                  {level.title}
+                </h3>
+                <p className="text-xs text-[#4A3822] leading-relaxed">{level.missionSummary}</p>
               </div>
 
-              <div className="p-5 pt-0 flex items-center justify-between gap-3">
-                {isCompleted ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Selesai · {level.crystalName}</span>
-                  </span>
-                ) : isUnlocked ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700">
-                    <Sparkles className="h-4 w-4" />
-                    <span>Siap Dimainkan</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                    <Lock className="h-4 w-4" />
-                    <span>Selesaikan Level {level.id - 1} dulu</span>
-                  </span>
-                )}
+              <div className="mt-4 pt-3 border-t border-[#DFC99B] flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-700">
+                  {isCompleted ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <span className="text-emerald-800">Selesai</span>
+                    </>
+                  ) : isUnlocked ? (
+                    <>
+                      <Compass className="h-4 w-4 text-sky-600" />
+                      <span className="text-sky-800">Terbuka</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-4 w-4 text-slate-400" />
+                      <span className="text-slate-500">Terkunci</span>
+                    </>
+                  )}
+                </span>
 
                 <button
                   type="button"
@@ -365,15 +863,19 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
                     audioEngine.playSfx('click');
                     onStartLevel(level.id);
                   }}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap ${
                     !isUnlocked
                       ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                       : level.id === 3
                       ? 'bg-purple-700 text-white hover:bg-purple-800 cursor-pointer'
-                      : 'bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer'
+                      : 'bg-emerald-700 text-white hover:bg-emerald-600 cursor-pointer'
                   }`}
                 >
-                  {level.id === 3 ? <Swords className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  {level.id === 3 ? (
+                    <Swords className="h-3.5 w-3.5" />
+                  ) : (
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                  )}
                   <span>{isCompleted ? 'Main Lagi' : 'Mulai Level'}</span>
                 </button>
               </div>

@@ -15,7 +15,7 @@ export const createInitialProgress = (): PlayerProgress => ({
   playerName: '',
   heroId: 'arka',
   xp: 0,
-  coins: 50,
+  coins: 100,
   unlockedLevels: [1],
   completedLevels: [],
   crystals: [],
@@ -31,6 +31,16 @@ export const createInitialProgress = (): PlayerProgress => ({
     kontekstual: { attempted: 0, correct: 0 },
   },
   hasSeenIntro: false,
+  hasStudiedMaterial: false,
+  practiceCompleted: 0,
+  ownedGear: [
+    { itemId: 'staff_oak', upgradeLevel: 0 },
+    { itemId: 'robe_novice', upgradeLevel: 0 },
+  ],
+  equippedGear: {
+    weapon: 'staff_oak',
+    armor: 'robe_novice',
+  },
 });
 
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
@@ -50,6 +60,14 @@ export function loadProgress(): PlayerProgress {
     return {
       ...base,
       ...parsed,
+      ownedGear:
+        Array.isArray(parsed.ownedGear) && parsed.ownedGear.length > 0
+          ? parsed.ownedGear
+          : base.ownedGear,
+      equippedGear: {
+        ...base.equippedGear,
+        ...(parsed.equippedGear ?? {}),
+      },
       topicStats: {
         ...base.topicStats,
         ...(parsed.topicStats ?? {}),

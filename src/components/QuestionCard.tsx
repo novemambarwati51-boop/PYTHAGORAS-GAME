@@ -11,6 +11,7 @@ interface QuestionCardProps {
   totalQuestions: number;
   mode: 'campaign' | 'multiplayer' | 'evaluation';
   playerLabel?: string;
+  theme?: 'clean' | 'parchment';
   onCompleteQuestion: (result: {
     isCorrect: boolean;
     attemptsUsed: number;
@@ -24,6 +25,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   totalQuestions,
   mode,
   playerLabel,
+  theme = 'clean',
   onCompleteQuestion,
 }) => {
   const [selectedOption, setSelectedOption] = useState<string>('');
@@ -46,6 +48,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
   const isNumericMode = !question.options || question.options.length === 0;
   const maxAttempts = mode === 'campaign' ? 2 : 1;
+  const isParchment = theme === 'parchment';
 
   // Bangun alasan konseptual otomatis berdasar topik & sisi yang dicari
   const getConceptReason = () => {
@@ -160,18 +163,26 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   return (
     <div
       key={shakeKey}
-      className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm ${
-        status === 'retry_hint' ? 'animate-shake-gentle' : ''
-      }`}
+      className={`relative overflow-hidden rounded-2xl shadow-md ${
+        isParchment
+          ? 'border-2 border-[#B88C43] bg-gradient-to-b from-[#FBF2DC] via-[#F4E6C4] to-[#EEDBB0]'
+          : 'border border-slate-200 bg-white'
+      } ${status === 'retry_hint' ? 'animate-shake-gentle' : ''}`}
     >
       {status === 'correct' && (
         <MagicParticles palette="victory" burstTrigger={burstCount} />
       )}
 
-      {/* Header metadata */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
-          <span className="text-sky-700">
+      {/* Header metadata / Banner Klasik */}
+      <div
+        className={`relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 ${
+          isParchment
+            ? 'bg-gradient-to-r from-[#2D2418] via-[#403221] to-[#2D2418] border-b-2 border-[#B88C43] text-amber-100'
+            : 'border-b border-slate-100 px-5 sm:px-6 pt-5 pb-4 text-slate-600'
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span className={isParchment ? 'text-amber-300' : 'text-sky-700'}>
             Soal <span className="tabular-nums">{questionNumber}</span> dari{' '}
             <span className="tabular-nums">{totalQuestions}</span>
           </span>
@@ -180,7 +191,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
           {playerLabel && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-purple-700">Giliran: {playerLabel}</span>
+              <span className={isParchment ? 'text-emerald-300' : 'text-purple-700'}>
+                Giliran: {playerLabel}
+              </span>
             </>
           )}
         </div>
@@ -192,7 +205,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               audioEngine.playSfx('click');
               setShowHintManual((v) => !v);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              isParchment
+                ? 'border-amber-400/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
+                : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+            }`}
           >
             <HelpCircle className="h-3.5 w-3.5" />
             <span>{showHintManual ? 'Tutup Bantuan' : 'Tanya Prof. Pythagoras'}</span>
@@ -201,21 +218,25 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       </div>
 
       {/* Konten Soal + Diagram */}
-      <div className="relative z-10 mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="relative z-10 p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className={question.diagram ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4'}>
-          <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+          <h3
+            className={`text-lg sm:text-xl font-extrabold leading-snug ${
+              isParchment ? 'text-[#241A0F]' : 'text-slate-900'
+            }`}
+          >
             {question.prompt}
           </h3>
 
           {/* Bantuan Bertahap saat menjawab salah (Percobaan 1) atau manual */}
           {(showHintManual || status === 'retry_hint') && !isFinished && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50/95 p-4 space-y-3">
+            <div className="rounded-xl border-2 border-amber-400 bg-amber-50/95 p-4 space-y-3 shadow-sm">
               <div className="flex items-start gap-3">
                 <img
                   src={NPC_IMAGES.professor}
                   alt="Professor Pythagoras"
                   referrerPolicy="no-referrer"
-                  className="h-12 w-12 rounded-xl object-cover border border-amber-300 shrink-0 animate-hero-breathe"
+                  className="h-12 w-12 rounded-xl object-cover border border-amber-400 shrink-0 animate-hero-breathe"
                 />
                 <div>
                   <p className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
@@ -234,18 +255,18 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
 
               <div className="grid grid-cols-1 gap-2 text-xs text-slate-800">
                 {question.diagram && (
-                  <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5">
+                  <div className="rounded-lg bg-white/95 border border-amber-200 p-2.5">
                     <strong className="text-emerald-800">Langkah 1 (Kenali Sisi):</strong>{' '}
                     Alas (<span className="font-math font-bold">a</span>) = {question.diagram.aLabel} ·
                     Tegak (<span className="font-math font-bold">b</span>) = {question.diagram.bLabel} ·
                     Miring (<span className="font-math font-bold">c</span>) = {question.diagram.cLabel}
                   </div>
                 )}
-                <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5">
+                <div className="rounded-lg bg-white/95 border border-amber-200 p-2.5">
                   <strong className="text-purple-800">Langkah 2 (Alasan Rumus):</strong>{' '}
                   <span className="font-math font-bold">{conceptMeta.formula}</span> — {conceptMeta.reason}
                 </div>
-                <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5">
+                <div className="rounded-lg bg-white/95 border border-amber-200 p-2.5">
                   <strong className="text-sky-800">Langkah 3 (Petunjuk Hitung):</strong> {question.hint}
                 </div>
               </div>
@@ -258,7 +279,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               <div className="space-y-2">
                 <label
                   htmlFor={`num-input-${question.id}`}
-                  className="block text-sm font-semibold text-slate-700"
+                  className={`block text-sm font-bold ${
+                    isParchment ? 'text-[#3A2C1B]' : 'text-slate-700'
+                  }`}
                 >
                   Masukkan jawaban angka kamu:
                 </label>
@@ -271,29 +294,53 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                     value={numericValue}
                     onChange={(e) => setNumericValue(e.target.value)}
                     placeholder="Contoh: 15"
-                    className="w-44 rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-lg font-bold font-math text-slate-900 focus:border-sky-500 focus:outline-none disabled:bg-slate-100"
+                    className={`w-48 rounded-xl border-2 px-4 py-3 text-lg font-bold font-math focus:outline-none disabled:opacity-75 ${
+                      isParchment
+                        ? 'border-[#8D6C34] bg-[#2D2419] text-amber-100 placeholder:text-amber-200/40 focus:border-amber-400'
+                        : 'border-slate-300 bg-white text-slate-900 focus:border-sky-500 disabled:bg-slate-100'
+                    }`}
                   />
                   {question.unit && (
-                    <span className="text-base font-semibold text-slate-600">{question.unit}</span>
+                    <span
+                      className={`text-base font-bold ${
+                        isParchment ? 'text-[#4A3822]' : 'text-slate-600'
+                      }`}
+                    >
+                      {question.unit}
+                    </span>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {question.options?.map((opt) => {
+              <div
+                className={
+                  isParchment
+                    ? 'grid grid-cols-1 gap-2.5'
+                    : 'grid grid-cols-1 sm:grid-cols-2 gap-3'
+                }
+              >
+                {question.options?.map((opt, idx) => {
                   const isSelected = selectedOption === opt.id;
                   const isCorrectOpt =
                     isFinished && opt.id.toLowerCase() === question.correctAnswer.toLowerCase();
                   const isWrongSelected = isFinished && isSelected && !isCorrectOpt;
 
-                  let cardClass =
-                    'border-slate-200 bg-slate-50/70 hover:bg-sky-50 hover:border-sky-300 text-slate-900';
+                  let cardClass = isParchment
+                    ? 'border-[#9B7A41] bg-gradient-to-r from-[#382E22] via-[#463A2B] to-[#382E22] text-amber-50 hover:from-[#4A3C2B] hover:to-[#564632]'
+                    : 'border-slate-200 bg-slate-50/70 hover:bg-sky-50 hover:border-sky-300 text-slate-900';
+
                   if (isCorrectOpt) {
-                    cardClass = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
+                    cardClass = isParchment
+                      ? 'border-emerald-400 bg-emerald-900 text-emerald-50 ring-2 ring-emerald-400/60'
+                      : 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
                   } else if (isWrongSelected) {
-                    cardClass = 'border-rose-400 bg-rose-50 text-rose-950';
+                    cardClass = isParchment
+                      ? 'border-rose-400 bg-rose-900 text-rose-50'
+                      : 'border-rose-400 bg-rose-50 text-rose-950';
                   } else if (isSelected) {
-                    cardClass = 'border-sky-600 bg-sky-50 text-sky-950 ring-2 ring-sky-200';
+                    cardClass = isParchment
+                      ? 'border-amber-400 bg-gradient-to-r from-[#5B482F] to-[#6E5637] text-white ring-2 ring-amber-400/60'
+                      : 'border-sky-600 bg-sky-50 text-sky-950 ring-2 ring-sky-200';
                   }
 
                   return (
@@ -305,22 +352,26 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                         audioEngine.playSfx('click');
                         setSelectedOption(opt.id);
                       }}
-                      className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3.5 text-left transition-all cursor-pointer disabled:cursor-default ${cardClass}`}
+                      className={`flex items-center gap-3.5 rounded-xl border-2 px-4 py-3 text-left transition-all cursor-pointer disabled:cursor-default shadow-sm ${cardClass}`}
                     >
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold tabular-nums ${
                           isCorrectOpt
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-emerald-500 text-white'
                             : isWrongSelected
-                            ? 'bg-rose-600 text-white'
+                            ? 'bg-rose-500 text-white'
                             : isSelected
-                            ? 'bg-sky-600 text-white'
+                            ? isParchment
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'bg-sky-600 text-white'
+                            : isParchment
+                            ? 'bg-[#231B13] border border-[#9B7A41] text-amber-300'
                             : 'bg-white border border-slate-300 text-slate-700'
                         }`}
                       >
-                        {opt.id.toUpperCase()}
+                        {isParchment ? idx + 1 : opt.id.toUpperCase()}
                       </span>
-                      <span className="text-sm sm:text-base font-semibold leading-snug">
+                      <span className="text-sm sm:text-base font-bold leading-snug">
                         {opt.label}
                       </span>
                     </button>
@@ -334,7 +385,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 <button
                   type="submit"
                   disabled={isNumericMode ? !numericValue.trim() : !selectedOption}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-sky-700 disabled:bg-slate-300 disabled:text-slate-500 transition-colors cursor-pointer whitespace-nowrap"
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-extrabold shadow-sm transition-colors cursor-pointer whitespace-nowrap disabled:cursor-not-allowed ${
+                    isParchment
+                      ? 'bg-emerald-700 text-white hover:bg-emerald-600 disabled:bg-[#CBB994] disabled:text-[#6B5A3C]'
+                      : 'bg-sky-600 text-white hover:bg-sky-700 disabled:bg-slate-300 disabled:text-slate-500'
+                  }`}
                 >
                   <span>
                     {mode === 'evaluation'
@@ -369,10 +424,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       {/* Feedback Otomatis & Penjelasan Bertahap + Alasan */}
       {isFinished && (
         <div
-          className={`relative z-10 mt-6 rounded-2xl border p-5 ${
+          className={`relative z-10 mx-5 sm:mx-6 mb-5 sm:mb-6 rounded-2xl border-2 p-5 ${
             status === 'correct'
-              ? 'border-emerald-300 bg-emerald-50/90'
-              : 'border-rose-300 bg-rose-50/90'
+              ? 'border-emerald-400 bg-emerald-50/95'
+              : 'border-rose-400 bg-rose-50/95'
           }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -399,7 +454,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 {status === 'correct' && mode === 'campaign' && (
                   <p className="text-xs font-bold text-emerald-700 flex items-center gap-1.5 mt-0.5">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>+100 XP & +50 Koin Emas ditambahkan!</span>
+                    <span>XP & Koin Emas ditambahkan (termasuk bonus perlengkapan)!</span>
                   </p>
                 )}
               </div>

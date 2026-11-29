@@ -1,3 +1,13 @@
+export type DashboardTab =
+  | 'map'
+  | 'quiz'
+  | 'gear'
+  | 'materi'
+  | 'character'
+  | 'multiplayer'
+  | 'evaluasi'
+  | 'pengaturan';
+
 export type ScreenView =
   | 'menu'
   | 'character'
@@ -13,6 +23,29 @@ export type ScreenView =
   | 'victory';
 
 export type HeroId = 'arka' | 'luna';
+
+export type GearSlot = 'weapon' | 'armor' | 'helm' | 'artifact';
+
+export type GearRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+export interface GearItem {
+  id: string;
+  name: string;
+  slot: GearSlot;
+  rarity: GearRarity;
+  price: number;
+  description: string;
+  bonusXp: number;
+  bonusCoins: number;
+  extraHearts: number;
+  precision: number;
+  requiredCrystal?: CrystalId;
+}
+
+export interface OwnedGearEntry {
+  itemId: string;
+  upgradeLevel: number; // 0..3
+}
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -120,6 +153,10 @@ export interface PlayerProgress {
   preTest?: EvaluationAttempt;
   postTest?: EvaluationAttempt;
   hasSeenIntro: boolean;
+  hasStudiedMaterial: boolean;
+  practiceCompleted: number;
+  ownedGear: OwnedGearEntry[];
+  equippedGear: Partial<Record<GearSlot, string>>;
 }
 
 export interface MultiplayerParticipant {

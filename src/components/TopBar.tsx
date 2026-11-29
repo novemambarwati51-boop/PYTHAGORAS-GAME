@@ -1,64 +1,64 @@
 import React, { useState } from 'react';
 import { SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
-import { AudioSettings, ScreenView } from '../types/game';
+import { AudioSettings, DashboardTab } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 
 interface TopBarProps {
-  currentScreen: ScreenView;
-  onNavigate: (screen: ScreenView) => void;
+  activeTab: DashboardTab | 'victory';
+  onSelectTab: (tab: DashboardTab) => void;
   audioSettings: AudioSettings;
   onUpdateAudio: (next: AudioSettings) => void;
   onToggleMute: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
-  currentScreen,
-  onNavigate,
+  activeTab,
+  onSelectTab,
   audioSettings,
   onUpdateAudio,
   onToggleMute,
 }) => {
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
 
-  const navItems: { id: ScreenView; label: string }[] = [
-    { id: 'menu', label: 'Beranda' },
-    { id: 'map', label: 'Peta Kerajaan' },
+  const navItems: { id: DashboardTab; label: string }[] = [
+    { id: 'map', label: 'Peta Misi' },
+    { id: 'quiz', label: 'Arena Kuis' },
+    { id: 'gear', label: 'Toko & Tas' },
     { id: 'materi', label: 'Materi' },
-    { id: 'evaluasi', label: 'Evaluasi' },
-    { id: 'statistik', label: 'Statistik' },
+    { id: 'multiplayer', label: 'Multiplayer' },
   ];
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 py-3.5">
+    <header className="no-print sticky top-0 z-40 border-b border-[#B68D40]/60 bg-[#231B12]/95 text-amber-50 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-8 px-4 sm:px-6 py-3">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
           onClick={() => {
             audioEngine.playSfx('click');
-            onNavigate('menu');
+            onSelectTab('map');
           }}
-          className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer hover:text-purple-700 transition-colors"
+          className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-amber-300 whitespace-nowrap shrink-0 cursor-pointer hover:text-amber-200 transition-colors"
         >
           PYTHAGORA
         </button>
 
         {/* Zone 2: 5 concise single-line text nav links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+        <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-amber-100/80">
           {navItems.map((item) => {
-            const active = currentScreen === item.id;
+            const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => {
                   audioEngine.playSfx('click');
-                  onNavigate(item.id);
+                  onSelectTab(item.id);
                 }}
                 className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
                   active
-                    ? 'text-purple-700 border-b-2 border-purple-700'
-                    : 'hover:text-slate-900'
+                    ? 'text-amber-300 border-b-2 border-amber-400'
+                    : 'hover:text-white'
                 }`}
               >
                 {item.label}
@@ -76,19 +76,19 @@ export const TopBar: React.FC<TopBarProps> = ({
               setAudioMenuOpen((v) => !v);
             }}
             aria-label="Pengaturan Cepat Musik & Efek Suara"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-[#36291B] px-3.5 py-2 text-xs font-bold text-amber-100 hover:bg-[#473623] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {audioSettings.muted || !audioSettings.musicEnabled ? (
-              <VolumeX className="h-4 w-4 text-slate-500" />
+              <VolumeX className="h-4 w-4 text-amber-300/70" />
             ) : (
-              <Volume2 className="h-4 w-4 text-emerald-600" />
+              <Volume2 className="h-4 w-4 text-emerald-400" />
             )}
             <span>{audioSettings.muted ? 'Suara Mati' : 'Kontrol Audio'}</span>
-            <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-amber-300/70" />
           </button>
 
           {audioMenuOpen && (
-            <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl z-50 space-y-3.5">
+            <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-[#C8A66A] bg-[#FBF4E4] text-slate-900 p-4 shadow-xl z-50 space-y-3.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold text-slate-900">Kontrol Musik & SFX</span>
                 <button
@@ -156,7 +156,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-1 border-t border-[#DFC99B]">
                 <button
                   type="button"
                   onClick={() => {
@@ -169,7 +169,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setAudioMenuOpen(false)}
-                  className="text-[11px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+                  className="text-[11px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
                 >
                   Tutup
                 </button>
@@ -177,25 +177,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Mobile compact secondary nav */}
-      <div className="flex md:hidden items-center justify-between gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 text-xs font-semibold text-slate-600">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              audioEngine.playSfx('click');
-              onNavigate(item.id);
-            }}
-            className={`whitespace-nowrap shrink-0 px-2 py-1 rounded-md cursor-pointer ${
-              currentScreen === item.id ? 'bg-purple-50 text-purple-700' : ''
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
       </div>
     </header>
   );
