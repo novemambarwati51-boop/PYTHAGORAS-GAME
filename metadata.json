@@ -1,0 +1,6 @@
+{
+  "name": "PYTHAGORA: THE LOST KINGDOM",
+  "description": "Game RPG edukasi matematika interaktif untuk siswa SMP kelas VIII mempelajari Teorema Pythagoras bersama Arka, Luna, dan Professor Pythagoras.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
